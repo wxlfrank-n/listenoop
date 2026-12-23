@@ -1,0 +1,158 @@
+.waveform-clip {
+  position: absolute;
+  background: rgba(var(--accent-rgb), 0.12);
+  border-radius: var(--radius-pill);
+  /* JS owns every clip gesture: vertical/diagonal swipes split/merge, and the
+     waveform container observes horizontal moves itself. If the browser is
+     allowed to pan natively here (e.g. the old `pan-y`), a vertical swipe is
+     stolen as a scroll on touch devices, firing pointercancel and killing the
+     swipe commit. */
+  touch-action: none;
+  transition:
+    background 0.15s ease,
+    box-shadow 0.2s ease;
+}
+
+.waveform-clip--active {
+  /* Lift the active clip (and its split affordance + label) above the other
+     clips so it is unambiguously the front-most one. */
+  z-index: 20;
+  background: rgba(var(--accent-rgb), 0.24);
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
+}
+
+.waveform-clip.waveform-clip--long-source {
+  background: rgba(245, 158, 11, 0.32);
+  outline: 1px solid #f59e0b;
+  outline-offset: -1px;
+}
+
+.waveform-clip.waveform-clip--annotated {
+  background: color-mix(in srgb, var(--clip-annotation) 30%, transparent);
+  outline: 2px solid var(--clip-annotation);
+  outline-offset: -2px;
+}
+
+.waveform-clip__boundary {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed currentColor;
+  pointer-events: none;
+}
+
+.waveform-clip__boundary > span {
+  position: absolute;
+  width: max-content;
+  border-radius: 3px;
+  padding: 2px 4px;
+  background: var(--clip-label-bg);
+  font: 10px/1.15 monospace;
+}
+
+.waveform-clip__boundary--start > span {
+  bottom: 100%;
+  left: 0;
+}
+
+.waveform-clip__boundary--end > span {
+  top: 100%;
+  right: 1px;
+}
+
+.waveform-clip:hover:has(.waveform-clip__boundary),
+.waveform-clip:focus-visible:has(.waveform-clip__boundary) {
+  z-index: 21;
+}
+
+/*
+ * Press flash (replaces the former :hover highlight): flat at rest, the old
+ * highlight flashes while the clip is pressed.
+ */
+@keyframes clip-press {
+  from {
+    background: rgba(var(--accent-rgb), 0.5);
+    box-shadow: inset 0 0 0 1px var(--accent-ink);
+  }
+}
+
+.waveform-clip:not(.waveform-clip--active):active {
+  animation: clip-press 0.3s ease-out;
+}
+
+/*
+ * Swipe affordance: while a drag is classified as a clip gesture the label
+ * gives way to the action icon (scissors = split, link = merge). The icon only
+ * exists during the gesture, so it never becomes a dead tap target.
+ */
+.waveform-clip--swiping .stacked-clip-label {
+  opacity: 0;
+}
+
+/*
+ * Action icon during a clip gesture. Portalled to <body> and fixed at the
+ * finger, offset above it, so the hand never hides the split/merge cue and no
+ * transformed waveform ancestor can clip or rescale it.
+ */
+.waveform-clip__swipe-hint {
+  composes: waveform-clip__action-chip;
+  position: fixed;
+  font-size: 0.8rem;
+  transform: translate(-50%, calc(-100% - 20px));
+  z-index: 2000;
+  animation: clip-swipe-hint 0.12s ease-out;
+}
+
+@keyframes clip-swipe-hint {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 20px)) scale(0.7);
+  }
+}
+
+/*
+ * Action chip (shared by static split affordance and the floating swipe hint).
+ * Same look, size and theme for both split indicators.
+ */
+.waveform-clip__action-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 8px;
+  background: var(--clip-label-bg);
+  border: 1px solid var(--clip-label-border);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/*
+ * Split affordance shown while an active clip can be split. It gets an opaque
+ * chip and a high z-index so it always reads as the front-most element, above
+ * the clip's label and any neighbouring clips. Clips with no viable split
+ * boundary show no icon at all.
+ */
+.waveform-clip__split-hint {
+  composes: waveform-clip__action-chip;
+  position: absolute;
+  top: 0;
+  transform: translate(-50%, -50%);
+  z-index: 100;
+  animation: clip-split-hint 0.15s ease-out;
+}
+
+@keyframes clip-split-hint {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+}
+
+.waveform-clip__scissors {
+  display: inline-block;
+  transform: rotate(180deg);
+}

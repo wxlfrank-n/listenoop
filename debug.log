@@ -1,0 +1,20 @@
+[1207/101731.488:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1207/101731.509:ERROR:ui\gl\angle_platform_impl.cc:37] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
+[1207/101731.525:WARNING:ui\gl\angle_platform_impl.cc:42] vulkan_icd.cpp:389 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+[1207/101734.403:ERROR:third_party\blink\renderer\modules\media\audio\mojo_audio_output_ipc.cc:186] MojoAudioOutputIPC failed to acquire factory
+[1222/152135.277:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1222/152146.929:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1222/155700.699:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1222/160804.903:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1222/161211.530:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220021.214:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220026.233:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220036.235:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220236.310:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220454.200:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220601.603:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220803.650:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220808.658:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220902.455:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/220921.376:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1223/221142.513:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.

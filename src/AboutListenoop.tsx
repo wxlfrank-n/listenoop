@@ -4,12 +4,12 @@ import {dictionaryFor, translate} from '../../listenoop-web/src/i18n/translation
 import {useConfig} from './config';
 import type {ReactNode} from 'react';
 import {useEffect, useRef, useState} from 'react';
-import type {KeyboardEvent, TouchEvent, WheelEvent} from 'react';
+import type {KeyboardEvent, MouseEvent, TouchEvent, WheelEvent} from 'react';
 import {useT} from './i18n';
 import PlayIcon from './assets/icons/play.svg?react';
 import {ListeningLoopIcon} from './components/ListeningLoopIcon';
 import {DEFAULT_CONFIG} from './config';
-import {AboutClipDemo} from './components/AboutClipDemo';
+import {AboutClipDemo, DemoAudioCredit} from './components/AboutClipDemo';
 import {AboutReplayExample} from './components/AboutReplayExample';
 import './components/AboutListenoop.css';
 
@@ -28,6 +28,9 @@ const screenshots = [
   ['speed', "playback-speed.png"],
   ['playlists', "playlists.png"],
 ] as const;
+const demoHash = '#demo';
+const demoHints = ['listen', 'mergeHint', 'splitHint', 'pace'] as const;
+type DemoHint = typeof demoHints[number];
 const questions = ['rewind', 'markers', 'shadow'] as const;
 const steps = {
   manual: (['load', 'replay', 'edit', 'pace'] as const).map(
@@ -89,11 +92,13 @@ function AudioImportInstructions() {
 export function AboutListenoop({
   appUrl,
   settings,
+  stores,
   brand,
   bundled,
 }: {
   appUrl?: string;
   settings: ReactNode;
+  stores: {label: string; url?: string}[];
   brand: ReactNode;
   bundled: boolean;
 }) {
@@ -105,8 +110,8 @@ export function AboutListenoop({
   const guideT: Parameters<typeof PracticeStory>[0]['t'] = (key, params) =>
     translate(guideMessages, key, params);
   const t = useT();
-  const [index, setIndex] = useState(0);
-  const [demoStep, setDemoStep] = useState<'mergeHint' | 'splitHint' | 'gestures'>('mergeHint');
+  const [index, setIndex] = useState(() => !bundled && location.hash === demoHash ? demoIndex : 0);
+  const [demoStep, setDemoStep] = useState<DemoHint>(bundled ? 'mergeHint' : 'listen');
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(
     DEFAULT_CONFIG.playbackSpeed,
   );
@@ -126,24 +131,49 @@ export function AboutListenoop({
     headingRef.current?.focus({preventScroll: true});
   }, [index]);
 
+  useEffect(() => {
+    if (bundled) return;
+    const onHashChange = () => {
+      const destination = location.hash === demoHash ? demoIndex : 0;
+      if (destination === index) return;
+      focusAfterNavigation.current = true;
+      setDemoStep('listen');
+      setIndex(destination);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [bundled, demoIndex, index]);
+
   function goTo(next: number) {
     const destination = Math.max(0, Math.min(lastSection, next));
     if (destination === index) return;
+    if (!bundled) {
+      const url = new URL(location.href);
+      if (destination === demoIndex) url.hash = demoHash;
+      else if (url.hash === demoHash) url.hash = '';
+      if (url.href !== location.href) history.replaceState(history.state, '', url);
+    }
     focusAfterNavigation.current = true;
-    setDemoStep('mergeHint');
+    setDemoStep(bundled ? 'mergeHint' : 'listen');
     setIndex(destination);
+  }
+
+  function openDemo(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    goTo(demoIndex);
   }
 
   function handleDemoEdit(action: 'merge' | 'split') {
     setDemoStep(step => {
-      if (step === 'mergeHint' && action === 'merge') return 'splitHint';
-      if (step === 'splitHint' && action === 'split') return 'gestures';
+      if ((step === 'listen' || step === 'mergeHint') && action === 'merge') return 'splitHint';
+      if (step === 'splitHint' && action === 'split') return 'pace';
       return step;
     });
   }
 
   function usesOwnGestures(target: EventTarget) {
-    return target instanceof Element && Boolean(target.closest('.stacked-waveform, .playback-speed, .clip-reps, .about-replay__wave, select'));
+    return target instanceof Element && Boolean(target.closest('.stacked-waveform, .playback-speed, .clip-reps, .about-replay__wave, .capsule-select'));
   }
 
   function onWheel(event: WheelEvent<HTMLElement>) {
@@ -232,7 +262,7 @@ export function AboutListenoop({
 
   return (
     <main
-      className="about-page"
+      className={bundled ? 'about-page' : 'about-page promotion-page'}
       aria-label={t('actions.about')}
       onKeyDown={onKeyDown}
     >
@@ -242,7 +272,12 @@ export function AboutListenoop({
           <span>Listenoop</span>
         </div>
         {settings}
-        {appUrl && (
+        {!bundled && (
+          <a className="about-capsule promotion-demo-link" href={demoHash} onClick={openDemo} aria-current={showDemo ? 'location' : undefined}>
+            {t('promotion.demo')}
+          </a>
+        )}
+        {bundled && appUrl && (
           <a className="about-capsule" href={appUrl}>
             {t('about.open')}
           </a>
@@ -272,6 +307,8 @@ export function AboutListenoop({
                 t(`about.${section}.title`)
               ) : section === 'demoDetails' ? (
                 t('about.demo.detailsTitle')
+              ) : section === 'introTitle' && !bundled ? (
+                t('about.demo.solutions.shadow.title')
               ) : section === "introTitle" ? (
                 <strong className="about-opening-brand-line">
                   <span aria-hidden="true"><ListeningLoopIcon size="1.1em" /></span>
@@ -281,6 +318,14 @@ export function AboutListenoop({
                 <em>{t(`about.opening.${section}`)}</em>
               )}
             </h1>
+            {section === 'context' && !bundled && (
+              <>
+                <p>{t('promotion.lead')}</p>
+                <a className="about-capsule about-opening-next" href={demoHash} onClick={openDemo}>
+                  {t('promotion.tryDemo')}
+                </a>
+              </>
+            )}
             {section === 'introTitle' && <p>{t('about.opening.closing')}</p>}
           </div>
           {section === 'context' && !bundled && (
@@ -292,7 +337,7 @@ export function AboutListenoop({
               ))}
             </ol>
           )}
-          {(section === 'question' || section === 'introTitle') && (
+          {(section === 'question' || (bundled && section === 'introTitle')) && (
             <ul className="about-opening-problems" data-solved={section === 'introTitle'}>
               {questions.map(question => (
                 <li key={question}>
@@ -330,18 +375,55 @@ export function AboutListenoop({
           )}
           {showDemo && (
             <div className={bundled ? 'about-demo-panel' : 'about-demo-panel about-opening-preview promotion-player'}>
-              <p aria-live="polite">{t(`about.demo.${demoStep}`)}</p>
+              {bundled ? (
+                <p aria-live="polite">{t(demoStep === 'pace' ? 'about.demo.gestures' : `about.demo.${demoStep === 'listen' ? 'mergeHint' : demoStep}`)}</p>
+              ) : (
+                <div className="promotion-demo-hints" aria-live="polite">
+                  {demoHints.map(hint => (
+                    <p key={hint} data-visible={hint === demoStep} aria-hidden={hint !== demoStep}>
+                      {t(hint === 'listen' || hint === 'pace' ? `promotion.${hint}` : `about.demo.${hint}`)}
+                    </p>
+                  ))}
+                </div>
+              )}
               <AboutClipDemo
                 frontPage={!bundled}
                 onEdit={handleDemoEdit}
+                onListen={() => setDemoStep(step => step === 'listen' ? 'mergeHint' : step)}
                 playbackSpeed={playbackSpeed}
                 onPlaybackSpeedChange={setPlaybackSpeed}
               />
+              {!bundled && (
+                <aside className="promotion-availability" aria-labelledby="promotion-availability-heading">
+                  <h2 id="promotion-availability-heading">{t('promotion.get')}</h2>
+                  {stores.some(store => !store.url) && (
+                    <p id="promotion-store-status" className="promotion-store-status">{t('promotion.availability')}</p>
+                  )}
+                  <div className="promotion-footer-links">
+                    {stores.map(store => store.url ? (
+                      <a key={store.label} className="about-capsule about-opening-next" href={store.url}>
+                        {store.label}
+                      </a>
+                    ) : (
+                      <button
+                        key={store.label}
+                        type="button"
+                        className="about-capsule"
+                        disabled
+                        aria-describedby="promotion-store-status"
+                      >
+                        {store.label}
+                      </button>
+                    ))}
+                  </div>
+                </aside>
+              )}
+              {!bundled && <DemoAudioCredit />}
             </div>
           )}
           {section === 'demoDetails' && (
             <>
-              <dl className="about-solutions">
+              {bundled && <dl className="about-solutions">
                 {questions.map((question) => (
                   <div key={question}>
                     <dt>{t(`about.opening.${question}`)}</dt>
@@ -351,7 +433,7 @@ export function AboutListenoop({
                     </dd>
                   </div>
                 ))}
-              </dl>
+              </dl>}
               {!bundled && (
                 <div className="about-screenshots">
                   {screenshots.map(([feature, filename]) => (
@@ -360,14 +442,16 @@ export function AboutListenoop({
                         <h2>{t(`about.screenshots.${feature}.title`)}</h2>
                         <p>{t(`about.screenshots.${feature}.detail`)}</p>
                       </figcaption>
-                      <img
-                        src={`${import.meta.env.BASE_URL}screenshots/${config.theme}/${filename}`}
-                        width={860}
-                        height={1420}
-                        loading="lazy"
-                        decoding="async"
-                        alt={t(`about.screenshots.${feature}.alt`)}
-                      />
+                      <div className="promotion-screenshot-frame">
+                        <img
+                          src={`${import.meta.env.BASE_URL}screenshots/${config.theme}/${filename}`}
+                          className={`promotion-screenshot--${feature}`}
+                          width={860}
+                          height={1420}
+                          decoding="async"
+                          alt={t(`about.screenshots.${feature}.alt`)}
+                        />
+                      </div>
                     </figure>
                   ))}
                 </div>
@@ -380,6 +464,14 @@ export function AboutListenoop({
               <button type="button" className="about-capsule site-section-link" onClick={() => goTo(demoIndex)}>
                 {t('about.demo.back')}
               </button>
+              {!bundled && (
+                <footer className="promotion-availability">
+                  <div className="promotion-footer-links">
+                    <a href={`${import.meta.env.BASE_URL}privacy.html#${config.language}`}>{t('promotion.privacy')}</a>
+                    <a href="mailto:listenoop@gmail.com">{t('promotion.support')}</a>
+                  </div>
+                </footer>
+              )}
             </div>
           )}
           {section === 'manual' && (
@@ -419,6 +511,17 @@ export function AboutListenoop({
           )}
         </div>
       </section>
+      {!bundled && (
+        <nav className="promotion-navigation" aria-label={t('promotion.sections')}>
+          <button type="button" className="about-capsule" disabled={index === 0} onClick={() => goTo(index - 1)}>
+            {guideT('manual.previous')}
+          </button>
+          <span aria-live="polite">{index + 1} / {sections.length}</span>
+          <button type="button" className="about-capsule" disabled={index === lastSection} onClick={() => goTo(index + 1)}>
+            {guideT('manual.next')} <span aria-hidden="true">↓</span>
+          </button>
+        </nav>
+      )}
     </main>
   );
 }

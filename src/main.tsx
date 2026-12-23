@@ -2,6 +2,7 @@ import {LANGUAGE_LABELS, SORTED_LOCALE_IDS} from '../../listenoop-web/src/i18n/l
 import {isLocale, type LocaleId} from '../../listenoop-web/src/i18n/translations';
 import {StrictMode, useLayoutEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {CapsuleSelect} from './components/CapsuleSelect';
 import {ListeningLoopIcon} from './components/ListeningLoopIcon';
 import {I18nProvider} from './i18n/I18nProvider';
 import {useT} from './i18n/useI18n';
@@ -48,16 +49,16 @@ function getTheme(): ThemeId {
   return THEME_IDS.find((theme) => theme === saved) ?? 'listenoop';
 }
 
-function getAppUrl() {
+function readUrl(name: string, httpsOnly = false) {
   const value = document
-    .querySelector<HTMLMetaElement>('meta[name="listenoop-app-url"]')
+    .querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
     ?.content.trim();
   if (!value) return undefined;
   try {
     const url = new URL(value, location.href);
-    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+    if (url.protocol === 'https:' || (!httpsOnly && url.protocol === 'http:')) return url.href;
   } catch {
-    // Invalid URLs leave the optional player links hidden.
+    // Invalid URLs leave optional links hidden.
   }
 }
 
@@ -101,39 +102,32 @@ function Page({
       brand={
         <ListeningLoopIcon size={38} className="site-icon" title="Listenoop" />
       }
-      appUrl={getAppUrl()}
+      appUrl={readUrl('listenoop-app-url')}
+      stores={[
+        {label: 'App Store', url: readUrl('listenoop-app-store-url', true)},
+        {label: 'Google Play', url: readUrl('listenoop-google-play-url', true)},
+      ]}
       settings={
         <div className="site-settings">
-          <select
-            aria-label={t('settings.language')}
+          <CapsuleSelect
+            label={t('settings.language')}
             value={language}
-            onChange={(event) => {
-              const next = event.target.value as Language;
+            options={SORTED_LOCALE_IDS.map(id => ({value: id, label: LANGUAGE_LABELS[id]}))}
+            onChange={next => {
               saveSetting('lang', next);
               onLanguage(next);
             }}
-          >
-            {SORTED_LOCALE_IDS.map((id) => (
-              <option key={id} value={id}>
-                {LANGUAGE_LABELS[id]}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={t('settings.theme')}
+          />
+          <CapsuleSelect
+            wide
+            label={t('settings.theme')}
             value={theme}
-            onChange={(event) => {
-              const next = event.target.value as ThemeId;
+            options={THEME_IDS.map(id => ({value: id, label: t(`themes.${id}`)}))}
+            onChange={next => {
               saveSetting('theme', next);
               onTheme(next);
             }}
-          >
-            {THEME_IDS.map((id) => (
-              <option key={id} value={id}>
-                {t(`themes.${id}`)}
-              </option>
-            ))}
-          </select>
+          />
         </div>
       }
     />

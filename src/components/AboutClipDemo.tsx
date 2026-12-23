@@ -33,12 +33,14 @@ export function AboutClipDemo({
   playbackSpeed,
   onPlaybackSpeedChange,
   onEdit,
+  onListen,
   frontPage = false,
 }: {
   frontPage?: boolean;
   playbackSpeed: number;
   onPlaybackSpeedChange: (speed: number) => void;
   onEdit: (action: 'merge' | 'split') => void;
+  onListen: () => void;
 }) {
   const {
     config: {clipReplayMode, language, repetitions: defaultRepetitions, skipSeconds},
@@ -191,6 +193,9 @@ export function AboutClipDemo({
     }));
   }
 
+  const selectedIndex = Math.max(0, activeClip);
+  const canSplit = frontPage && Boolean(editClipGrouping(clips, selectedIndex, 'up', minClipLength));
+
   const waveformProps = {
     waveform: sampleWaveform,
     displayClips: clips,
@@ -248,7 +253,10 @@ export function AboutClipDemo({
         ref={audioRef}
         src={sampleUrl}
         preload="metadata"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          setPlaying(true);
+          onListen();
+        }}
         onPause={() => {
           if (!range.current) setPlaying(false);
         }}
@@ -314,13 +322,29 @@ export function AboutClipDemo({
           disabled={playing && !frontPage}
         />
       </div>
-      <small className="promotion-audio-credit">
-        <a href="https://commons.wikimedia.org/wiki/File:En-AWNB-2008-09-17-0500.ogg">Audio Wikinews Brief</a>
-        {' · Kamnet and Wikinews contributors · '}
-        <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>
-        {' · excerpt'}
-      </small>
+      {frontPage && (
+        <div className="promotion-demo-edits">
+          <button type="button" className="about-capsule" disabled={clips.length < 2} onClick={() => editClip(selectedIndex, 'down')}>
+            {t('about.replay.merge')}
+          </button>
+          <button type="button" className="about-capsule" disabled={!canSplit} onClick={() => editClip(selectedIndex, 'up')}>
+            {t('about.replay.split')}
+          </button>
+        </div>
+      )}
+      {!frontPage && <DemoAudioCredit />}
       {failed && <p role="alert">{t('about.demo.error')}</p>}
     </div>
+  );
+}
+
+export function DemoAudioCredit() {
+  return (
+    <small className="promotion-audio-credit">
+      <a href="https://commons.wikimedia.org/wiki/File:En-AWNB-2008-09-17-0500.ogg">Audio Wikinews Brief</a>
+      {' · Kamnet and Wikinews contributors · '}
+      <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>
+      {' · excerpt'}
+    </small>
   );
 }

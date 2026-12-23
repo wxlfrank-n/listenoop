@@ -9,5 +9,17 @@ export default defineConfig({
   build: {
     outDir: 'docs',
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'translations',
+              test: /[\/]listenoop-web[\/]src[\/]i18n[\/]translations\.ts$/,
+            },
+          ],
+        },
+      },
+    },
   },
 });

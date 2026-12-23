@@ -303,7 +303,11 @@ export function AboutListenoop({
         >
           <div className="about-intro">
             <h1 ref={headingRef} id="about-heading" tabIndex={-1}>
-              {section === 'practice' ? (guideT('manual.steps.routine.title')) : section === 'demo' || section === 'manual' ? (
+              {section === 'practice' ? (
+                <span className="about-practice-heading">
+                  {guideT('manual.storySignoff')}{' '}<span aria-hidden="true"><ListeningLoopIcon size="1.1em" /></span>
+                </span>
+              ) : section === 'demo' || section === 'manual' ? (
                 t(`about.${section}.title`)
               ) : section === 'demoDetails' ? (
                 t('about.demo.detailsTitle')

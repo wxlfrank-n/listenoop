@@ -485,6 +485,16 @@
   gap: 0.5rem;
 }
 
+.about-practice-heading {
+  font-weight: 800;
+}
+
+.about-practice-heading svg {
+  display: inline-block;
+  vertical-align: middle;
+  vertical-align: calc(0.5cap - 0.55em);
+}
+
 .about-opening-brand-line {
   font-weight: 800;
 }
